@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { KeyRound, Mic, MicOff, RotateCcw, Send, Sparkles, Volume2, VolumeX } from 'lucide-react';
+import { AssistantThread } from '../components/advisor/AssistantThread';
 import { GeminiConnectForm } from '../components/advisor/GeminiConnectForm';
 import { MetricInfoTip } from '../components/ui/MetricInfoTip';
 import { useCareer } from '../context/careerStore';
@@ -11,31 +12,21 @@ const MODES: Array<{ id: AdvisorCoachMode; label: string; prompts: string[] }> =
   {
     id: 'doubt',
     label: 'Doubt Resolver',
-    prompts: [
-      'What are my biggest gaps?',
-      'How do I improve Eval Harnesses?',
-      'Explain my readiness score',
-    ],
+    prompts: ['What are my biggest gaps?', 'How do I improve Eval Harnesses?', 'Explain my readiness score'],
   },
   {
     id: 'coach',
     label: 'Communication Coach',
-    prompts: [
-      'How should I pitch my profile to Linear?',
-      'Which role fits me best?',
-      'Am I ready for Design Technologist?',
-    ],
+    prompts: ['How should I pitch my profile to Linear?', 'Which role fits me best?', 'Am I ready for Design Technologist?'],
   },
   {
     id: 'sprint',
     label: 'Weekly Execution',
-    prompts: [
-      'What should I do next?',
-      'Break down my active milestone into daily steps',
-    ],
+    prompts: ['What should I do next?', 'Break down my active milestone into daily steps'],
   },
 ];
 
+/** Dedicated AI Career Advisor studio with Doubt Resolver, Communication Coach, Weekly Execution, and Voice controls. */
 export function AdvisorPage() {
   const {
     profile,
@@ -74,9 +65,7 @@ export function AdvisorPage() {
         return;
       }
       const res = await sendAdvisorPrompt(transcript, '/advisor', coachMode);
-      if (res && voiceReplyEnabled) {
-        speakRef.current(res.reply);
-      }
+      if (res && voiceReplyEnabled) speakRef.current(res.reply);
     },
     [coachMode, navigate, selectTargetTrack, sendAdvisorPrompt, setTheme, voiceReplyEnabled]
   );
@@ -193,68 +182,22 @@ export function AdvisorPage() {
           <div className="space-y-4 overflow-y-auto pr-1" aria-live="polite">
             {(isListening || interimTranscript || voiceError) && (
               <div className="rounded-xl border border-[var(--accent-orange)]/35 bg-[var(--accent-orange-soft)] px-4 py-2.5 text-xs">
-                {isListening
-                  ? interimTranscript || 'Listening — ask any doubt or say a voice command...'
-                  : voiceError}
+                {isListening ? interimTranscript || 'Listening — ask any doubt or say a voice command...' : voiceError}
               </div>
             )}
 
-            {advisorMessages.map((msg) => (
-              <div
-                key={msg.id}
-                className={`rounded-2xl border p-4 ${
-                  msg.role === 'assistant'
-                    ? 'border-[var(--border-subtle)] bg-[var(--bg-canvas)]/55'
-                    : 'ml-auto max-w-xl border-[var(--accent-orange)]/35 bg-[var(--accent-orange-soft)]'
-                }`}
-              >
-                <div className="mb-1.5 flex items-center justify-between text-[10px] font-semibold uppercase tracking-wider text-[var(--text-secondary)]">
-                  <span>
-                    {msg.role === 'assistant'
-                      ? msg.contextTag ?? 'CareerOS Advisor'
-                      : profile.fullName}
-                  </span>
-                  <div className="flex items-center gap-3">
-                    {msg.role === 'assistant' && (
-                      <button
-                        type="button"
-                        onClick={() => (isSpeaking ? stopSpeaking() : speakText(msg.content))}
-                        className="inline-flex items-center gap-1 hover:text-[var(--accent-orange)]"
-                      >
-                        <Volume2 className="h-3 w-3" />
-                        {isSpeaking ? 'Stop' : 'Speak'}
-                      </button>
-                    )}
-                    <span>{msg.timestamp}</span>
-                  </div>
-                </div>
-                <p className="whitespace-pre-line text-xs sm:text-[13px] leading-relaxed text-[var(--text-primary)]">
-                  {msg.content}
-                </p>
-
-                {msg.suggestedChips && msg.suggestedChips.length > 0 && (
-                  <div className="mt-3 flex flex-wrap gap-1.5">
-                    {msg.suggestedChips.map((chip) => (
-                      <button
-                        key={chip}
-                        type="button"
-                        onClick={async () => {
-                          const res = await sendAdvisorPrompt(chip, '/advisor', coachMode);
-                          if (res && voiceReplyEnabled) speakText(res.reply);
-                        }}
-                        className="rounded-full border border-[var(--border-strong)] bg-[var(--bg-surface)] px-3 py-1 text-[11px] font-medium text-[var(--text-primary)] hover:border-[var(--accent-orange)] hover:text-[var(--accent-orange)]"
-                      >
-                        {chip}
-                      </button>
-                    ))}
-                  </div>
-                )}
-
-                {msg.notice && (
-                  <p className="mt-2.5 text-[10px] text-[var(--text-secondary)]">{msg.notice}</p>
-                )}
-              </div>
-            ))}
+            <AssistantThread
+              messages={advisorMessages}
+              userLabel={profile.fullName}
+              isThinking={isAdvisorThinking}
+              isSpeaking={isSpeaking}
+              onSpeak={speakText}
+              onStopSpeaking={stopSpeaking}
+              onSelectChip={async (chip) => {
+                const res = await sendAdvisorPrompt(chip, '/advisor', coachMode);
+                if (res && voiceReplyEnabled) speakText(res.reply);
+              }}
+            />
           </div>
 
           <div className="mt-5 border-t border-[var(--border-subtle)] pt-4">
@@ -351,17 +294,12 @@ export function AdvisorPage() {
           <div className="rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-5 space-y-3">
             <h2 className="font-display text-sm font-semibold">Active Recommendations</h2>
             {advisorInsights.map((ins) => (
-              <div
-                key={ins.id}
-                className="rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-canvas)]/45 p-3"
-              >
+              <div key={ins.id} className="rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-canvas)]/45 p-3">
                 <p className="text-[10px] font-semibold uppercase tracking-wider text-[var(--accent-orange)]">
                   {ins.label}
                 </p>
                 <p className="mt-0.5 text-xs font-semibold">{ins.title}</p>
-                <p className="mt-1 text-[11px] leading-relaxed text-[var(--text-secondary)]">
-                  {ins.rationale}
-                </p>
+                <p className="mt-1 text-[11px] leading-relaxed text-[var(--text-secondary)]">{ins.rationale}</p>
               </div>
             ))}
           </div>

@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useReducer, useState } from 'react';
 import type { Session } from '@supabase/supabase-js';
 import { onAuthStateChanged, type User as FirebaseUser } from 'firebase/auth';
 import {
@@ -32,23 +32,14 @@ import {
   signUpFirebaseEmail,
   signUpSupabaseEmail,
 } from '../services/authService';
-import type {
-  AdvisorMessage,
-  DataSourceMode,
-  MilestoneStatus,
-  OpportunityStage,
-  RoadmapMilestone,
-  ThemeMode,
-  UserProfile,
-} from '../types/career';
+import type { AdvisorMessage, DataSourceMode, ThemeMode, UserProfile } from '../types/career';
+import { careerReducer } from './careerReducer';
 import { CareerContext } from './careerStore';
 import {
-  createFreshDemoState,
   loadPersistedState,
   loadThemePreference,
   savePersistedState,
   saveThemePreference,
-  type PersistedState,
 } from './persistence';
 
 /**
@@ -57,7 +48,7 @@ import {
  */
 export function CareerProvider({ children }: { children: React.ReactNode }) {
   const [theme, setThemeState] = useState<ThemeMode>(loadThemePreference);
-  const [state, setState] = useState<PersistedState>(loadPersistedState);
+  const [state, dispatch] = useReducer(careerReducer, undefined, loadPersistedState);
   const [session, setSession] = useState<Session | null>(null);
   const [firebaseUser, setFirebaseUser] = useState<FirebaseUser | null>(null);
   const [searchQuery, setSearchQuery] = useState('');
@@ -81,8 +72,7 @@ export function CareerProvider({ children }: { children: React.ReactNode }) {
   };
 
   useEffect(() => {
-    const hasClient = Boolean(getStoredGeminiKey() || import.meta.env.VITE_GEMINI_API_KEY);
-    if (hasClient) return;
+    if (getStoredGeminiKey() || import.meta.env.VITE_GEMINI_API_KEY) return;
     let active = true;
     checkServerGeminiStatus().then((serverStatus) => {
       if (!active || !serverStatus.configured) return;
@@ -108,16 +98,12 @@ export function CareerProvider({ children }: { children: React.ReactNode }) {
     return onAuthStateChanged(firebaseAuth, (user) => {
       setFirebaseUser(user);
       if (user) {
-        setState((prev) => ({
-          ...prev,
-          isDemoUser: false,
-          profile: {
-            ...prev.profile,
-            id: user.uid,
-            fullName: user.displayName || prev.profile.fullName,
-            email: user.email || prev.profile.email,
-          },
-        }));
+        dispatch({
+          type: 'SYNC_AUTH_PROFILE',
+          id: user.uid,
+          fullName: user.displayName || undefined,
+          email: user.email || undefined,
+        });
       }
     });
   }, []);
@@ -140,21 +126,19 @@ export function CareerProvider({ children }: { children: React.ReactNode }) {
       .maybeSingle()
       .then(({ data }) => {
         if (!data) return;
-        setState((prev) => ({
-          ...prev,
-          isDemoUser: false,
-          profile: {
-            ...prev.profile,
+        dispatch({
+          type: 'SYNC_REMOTE_PROFILE',
+          patch: {
             id: data.id,
-            fullName: data.full_name || prev.profile.fullName,
-            email: data.email || session.user.email || prev.profile.email,
-            stage: data.current_stage || prev.profile.stage,
-            targetRoleId: data.target_role_id || prev.profile.targetRoleId,
-            weeklyHoursTarget: data.weekly_hours_target ?? prev.profile.weeklyHoursTarget,
-            careerStatement: data.career_statement || prev.profile.careerStatement,
+            fullName: data.full_name || undefined,
+            email: data.email || session.user.email || undefined,
+            stage: data.current_stage || undefined,
+            targetRoleId: data.target_role_id || undefined,
+            weeklyHoursTarget: data.weekly_hours_target ?? undefined,
+            careerStatement: data.career_statement || undefined,
             onboardingCompleted: Boolean(data.onboarding_completed),
           },
-        }));
+        });
       });
   }, [session]);
 
@@ -170,32 +154,21 @@ export function CareerProvider({ children }: { children: React.ReactNode }) {
     [state.milestones]
   );
 
-  const rankedTracks = useMemo(
-    () => rankTracksBySkillFit(state.skills, CAREER_TRACKS),
-    [state.skills]
-  );
+  const rankedTracks = useMemo(() => rankTracksBySkillFit(state.skills, CAREER_TRACKS), [state.skills]);
   const bestFitTrack = rankedTracks[0] ?? { track: activeTrack, skillFit: 0 };
-
-  const skillFitScore = useMemo(
-    () => computeTrackSkillFit(state.skills, activeTrack),
-    [state.skills, activeTrack]
-  );
-
+  const skillFitScore = useMemo(() => computeTrackSkillFit(state.skills, activeTrack), [state.skills, activeTrack]);
   const readinessScore = useMemo(
     () => computeReadinessScore(state.skills, activeTrack, state.milestones),
     [state.skills, activeTrack, state.milestones]
   );
-
   const readinessDeltaPct = useMemo(
     () => Number((12.4 + completedMilestonesCount * 2.1).toFixed(1)),
     [completedMilestonesCount]
   );
-
   const weeklyHoursTotal = useMemo(
     () => Number(state.weeklyActivity.reduce((acc, d) => acc + d.hours, 0).toFixed(1)),
     [state.weeklyActivity]
   );
-
   const averageOpportunityMatch = useMemo(() => {
     const scores = DEMO_OPPORTUNITIES.map((opp) =>
       computeOpportunityMatch(opp, state.skills, activeTrack.id)
@@ -239,128 +212,23 @@ export function CareerProvider({ children }: { children: React.ReactNode }) {
     [state.notifications]
   );
 
-  const enterDemoMode = (customName?: string) => {
-    setState((prev) => ({
-      ...prev,
-      isDemoUser: true,
-      profile: {
-        ...prev.profile,
-        fullName: customName?.trim() || prev.profile.fullName,
-      },
-    }));
-  };
-
-  const signOut = async () => {
-    await signOutActiveSessions(firebaseUser, session);
-    setFirebaseUser(null);
-    setSession(null);
-    setState((prev) => ({ ...prev, isDemoUser: true }));
-  };
-
   const updateProfile = (patch: Partial<UserProfile>) => {
-    setState((prev) => {
-      const nextProfile = { ...prev.profile, ...patch };
-      if (supabase && session?.user) {
-        supabase
-          .from('profiles')
-          .upsert({
-            id: session.user.id,
-            full_name: nextProfile.fullName,
-            current_stage: nextProfile.stage,
-            target_role_id: nextProfile.targetRoleId,
-            weekly_hours_target: nextProfile.weeklyHoursTarget,
-            career_statement: nextProfile.careerStatement,
-            onboarding_completed: nextProfile.onboardingCompleted,
-          })
-          .then(() => undefined);
-      }
-      return { ...prev, profile: nextProfile };
-    });
-  };
-
-  const selectTargetTrack = (trackId: string) => {
-    const track = CAREER_TRACKS.find((t) => t.id === trackId);
-    if (!track) return;
-    setState((prev) => ({
-      ...prev,
-      profile: { ...prev.profile, targetRoleId: trackId },
-      skills: prev.skills.map((skill) => ({
-        ...skill,
-        targetLevel: track.requiredSkills[skill.id] ?? skill.targetLevel,
-      })),
-    }));
-  };
-
-  const updateSkillLevel = (skillId: string, level: number) => {
-    const clamped = Math.max(0, Math.min(100, Math.round(level)));
-    setState((prev) => ({
-      ...prev,
-      skills: prev.skills.map((s) =>
-        s.id === skillId ? { ...s, currentLevel: clamped, lastPracticed: 'Just now' } : s
-      ),
-    }));
-  };
-
-  const toggleMilestoneStatus = (milestoneId: string, explicitStatus?: MilestoneStatus) => {
-    setState((prev) => {
-      let boostedSkillId: string | null = null;
-      let delta = 0;
-
-      const nextMilestones = prev.milestones.map((m) => {
-        if (m.id !== milestoneId) return m;
-        const nextStatus: MilestoneStatus =
-          explicitStatus ??
-          (m.status === 'completed' ? 'pending' : m.status === 'in_progress' ? 'completed' : 'in_progress');
-        if (nextStatus === 'completed' && m.status !== 'completed') {
-          boostedSkillId = m.skillId;
-          delta = 4;
-        } else if (m.status === 'completed' && nextStatus !== 'completed') {
-          boostedSkillId = m.skillId;
-          delta = -4;
-        }
-        return { ...m, status: nextStatus };
-      });
-
-      const nextSkills = boostedSkillId
-        ? prev.skills.map((s) =>
-            s.id === boostedSkillId
-              ? { ...s, currentLevel: Math.max(10, Math.min(99, s.currentLevel + delta)) }
-              : s
-          )
-        : prev.skills;
-
-      return { ...prev, milestones: nextMilestones, skills: nextSkills };
-    });
-  };
-
-  const addMilestone = (milestone: Omit<RoadmapMilestone, 'id'>) => {
-    setState((prev) => ({
-      ...prev,
-      milestones: [...prev.milestones, { ...milestone, id: `custom-${Date.now()}` }],
-    }));
-  };
-
-  const setOpportunityStage = (opportunityId: string, stage: OpportunityStage) => {
-    setState((prev) => ({
-      ...prev,
-      opportunityStages: { ...prev.opportunityStages, [opportunityId]: stage },
-    }));
-  };
-
-  const logWeeklyHours = (day: string, hoursDelta: number) => {
-    setState((prev) => {
-      const updated = prev.weeklyActivity.map((pt) =>
-        pt.day === day
-          ? {
-              ...pt,
-              hours: Number(Math.max(0, pt.hours + hoursDelta).toFixed(1)),
-              sessions: pt.sessions + (hoursDelta > 0 ? 1 : 0),
-            }
-          : pt
-      );
-      const maxHours = Math.max(...updated.map((d) => d.hours));
-      return { ...prev, weeklyActivity: updated.map((d) => ({ ...d, isPeak: d.hours === maxHours })) };
-    });
+    dispatch({ type: 'UPDATE_PROFILE', patch });
+    if (supabase && session?.user) {
+      const next = { ...state.profile, ...patch };
+      supabase
+        .from('profiles')
+        .upsert({
+          id: session.user.id,
+          full_name: next.fullName,
+          current_stage: next.stage,
+          target_role_id: next.targetRoleId,
+          weekly_hours_target: next.weeklyHoursTarget,
+          career_statement: next.careerStatement,
+          onboarding_completed: next.onboardingCompleted,
+        })
+        .then(() => undefined);
+    }
   };
 
   const sendAdvisorPrompt = async (
@@ -371,13 +239,10 @@ export function CareerProvider({ children }: { children: React.ReactNode }) {
     const trimmed = prompt.trim();
     if (!trimmed) return null;
 
-    setState((prev) => ({
-      ...prev,
-      advisorMessages: [
-        ...prev.advisorMessages,
-        { id: `u-${Date.now()}`, role: 'user', content: trimmed, timestamp: 'Just now' },
-      ],
-    }));
+    dispatch({
+      type: 'PUSH_ADVISOR_MSG',
+      message: { id: `u-${Date.now()}`, role: 'user', content: trimmed, timestamp: 'Just now' },
+    });
     setIsAdvisorThinking(true);
 
     const result = await askCareerAdvisor(trimmed, {
@@ -394,26 +259,23 @@ export function CareerProvider({ children }: { children: React.ReactNode }) {
     });
 
     setAdvisorEngine(result.engine);
-    setState((prev) => ({
-      ...prev,
-      advisorMessages: [
-        ...prev.advisorMessages,
-        {
-          id: `a-${Date.now() + 1}`,
-          role: 'assistant',
-          content: result.reply,
-          timestamp: 'Just now',
-          contextTag:
-            result.engine === 'gemini-live'
-              ? 'Gemini Live'
-              : result.engine === 'remote-llm'
-              ? 'Live AI Advisor'
-              : 'CareerOS Advisor',
-          suggestedChips: result.suggestedChips,
-          notice: result.notice,
-        },
-      ],
-    }));
+    dispatch({
+      type: 'PUSH_ADVISOR_MSG',
+      message: {
+        id: `a-${Date.now() + 1}`,
+        role: 'assistant',
+        content: result.reply,
+        timestamp: 'Just now',
+        contextTag:
+          result.engine === 'gemini-live'
+            ? 'Gemini Live'
+            : result.engine === 'remote-llm'
+            ? 'Live AI Advisor'
+            : 'CareerOS Advisor',
+        suggestedChips: result.suggestedChips,
+        notice: result.notice,
+      },
+    });
     setIsAdvisorThinking(false);
     return result;
   };
@@ -449,7 +311,7 @@ export function CareerProvider({ children }: { children: React.ReactNode }) {
         refreshGeminiStatus,
         clearAdvisorChat: () => {
           resetGeminiThread();
-          setState((prev) => ({ ...prev, advisorMessages: [] }));
+          dispatch({ type: 'CLEAR_CHAT' });
         },
         isAdvisorThinking,
         voiceReplyEnabled,
@@ -464,7 +326,7 @@ export function CareerProvider({ children }: { children: React.ReactNode }) {
         averageOpportunityMatch,
         searchQuery,
         setSearchQuery,
-        enterDemoMode,
+        enterDemoMode: (customName) => dispatch({ type: 'ENTER_DEMO', customName }),
         signInWithFirebase: signInFirebaseEmail,
         signUpWithFirebase: signUpFirebaseEmail,
         signInWithGoogleFirebase: signInFirebaseGoogle,
@@ -477,21 +339,24 @@ export function CareerProvider({ children }: { children: React.ReactNode }) {
             state.profile.targetRoleId,
             state.profile.weeklyHoursTarget
           ),
-        signOut,
+        signOut: async () => {
+          await signOutActiveSessions(firebaseUser, session);
+          setFirebaseUser(null);
+          setSession(null);
+          dispatch({ type: 'ENTER_DEMO' });
+        },
         updateProfile,
-        selectTargetTrack,
-        updateSkillLevel,
-        toggleMilestoneStatus,
-        addMilestone,
-        setOpportunityStage,
-        logWeeklyHours,
+        selectTargetTrack: (trackId) => dispatch({ type: 'SELECT_TRACK', trackId }),
+        updateSkillLevel: (skillId, level) => dispatch({ type: 'UPDATE_SKILL', skillId, level }),
+        toggleMilestoneStatus: (milestoneId, explicitStatus) =>
+          dispatch({ type: 'TOGGLE_MILESTONE', milestoneId, explicitStatus }),
+        addMilestone: (milestone) => dispatch({ type: 'ADD_MILESTONE', milestone }),
+        setOpportunityStage: (opportunityId, stage) =>
+          dispatch({ type: 'SET_OPP_STAGE', opportunityId, stage }),
+        logWeeklyHours: (day, hoursDelta) => dispatch({ type: 'LOG_WEEKLY_HOURS', day, hoursDelta }),
         sendAdvisorPrompt,
-        markAllNotificationsRead: () =>
-          setState((prev) => ({
-            ...prev,
-            notifications: prev.notifications.map((n) => ({ ...n, read: true })),
-          })),
-        resetDemoWorkspace: () => setState(createFreshDemoState()),
+        markAllNotificationsRead: () => dispatch({ type: 'MARK_NOTIFS_READ' }),
+        resetDemoWorkspace: () => dispatch({ type: 'RESET_DEMO' }),
       }}
     >
       {children}

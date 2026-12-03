@@ -14,6 +14,7 @@ import {
 import { useCareer } from '../../context/careerStore';
 import { useVoiceAssistant } from '../../hooks/useVoiceAssistant';
 import { getPageDoubtSuggestions, parseVoiceCommand } from '../../services/aiAdvisor';
+import { AssistantThread } from './AssistantThread';
 import { GeminiConnectForm } from './GeminiConnectForm';
 
 interface AssistantDockProps {
@@ -31,6 +32,9 @@ const ROUTE_LABEL_MAP: Record<string, string> = {
   '/settings': 'Settings',
 };
 
+/**
+ * Floating bottom-right voice & AI capsule expanding into a context-aware doubt-clearing drawer.
+ */
 export function AssistantDock({ onOpenSpotlight }: AssistantDockProps) {
   const {
     advisorMessages,
@@ -81,9 +85,7 @@ export function AssistantDock({ onOpenSpotlight }: AssistantDockProps) {
 
       setOpen(true);
       const res = await sendAdvisorPrompt(transcript, location.pathname, 'doubt');
-      if (res && voiceReplyEnabled) {
-        speakRef.current(res.reply);
-      }
+      if (res && voiceReplyEnabled) speakRef.current(res.reply);
     },
     [
       location.pathname,
@@ -113,9 +115,7 @@ export function AssistantDock({ onOpenSpotlight }: AssistantDockProps) {
   }, [speakText]);
 
   useEffect(() => {
-    if (open) {
-      threadEndRef.current?.scrollIntoView({ behavior: 'smooth' });
-    }
+    if (open) threadEndRef.current?.scrollIntoView?.({ behavior: 'smooth' });
   }, [advisorMessages, open]);
 
   const handleSubmit = async (e: React.FormEvent) => {
@@ -124,16 +124,12 @@ export function AssistantDock({ onOpenSpotlight }: AssistantDockProps) {
     const text = input;
     setInput('');
     const res = await sendAdvisorPrompt(text, location.pathname, 'doubt');
-    if (res && voiceReplyEnabled && isListening) {
-      speakText(res.reply);
-    }
+    if (res && voiceReplyEnabled && isListening) speakText(res.reply);
   };
 
   const handleQuickPrompt = async (q: string) => {
     const res = await sendAdvisorPrompt(q, location.pathname, 'doubt');
-    if (res && voiceReplyEnabled) {
-      speakText(res.reply);
-    }
+    if (res && voiceReplyEnabled) speakText(res.reply);
   };
 
   return (
@@ -172,21 +168,8 @@ export function AssistantDock({ onOpenSpotlight }: AssistantDockProps) {
                 : 'bg-[var(--bg-inset)] text-[var(--text-primary)] hover:bg-[var(--accent-orange-soft)] hover:text-[var(--accent-orange)]'
             }`}
           >
-            {isListening ? (
-              <>
-                <span className="flex h-3 items-center gap-0.5" aria-hidden="true">
-                  <span className="voice-bar h-3 w-0.5 rounded-full bg-current" style={{ animationDelay: '0ms' }} />
-                  <span className="voice-bar h-3 w-0.5 rounded-full bg-current" style={{ animationDelay: '150ms' }} />
-                  <span className="voice-bar h-3 w-0.5 rounded-full bg-current" style={{ animationDelay: '300ms' }} />
-                </span>
-                <span>Listening</span>
-              </>
-            ) : (
-              <>
-                <Mic className="h-3.5 w-3.5" />
-                <span>Voice</span>
-              </>
-            )}
+            <Mic className="h-3.5 w-3.5" />
+            <span>{isListening ? 'Listening' : 'Voice'}</span>
           </button>
 
           <button
@@ -223,11 +206,7 @@ export function AssistantDock({ onOpenSpotlight }: AssistantDockProps) {
                     </span>
                   </div>
                   <div className="mt-0.5 flex items-center gap-2">
-                    <span
-                      className={`inline-flex items-center gap-1 text-[10px] font-semibold ${
-                        isGeminiConnected ? 'text-[var(--muted-sage)]' : 'text-[var(--text-secondary)]'
-                      }`}
-                    >
+                    <span className="inline-flex items-center gap-1 text-[10px] font-semibold text-[var(--text-secondary)]">
                       <span
                         className={`h-1.5 w-1.5 rounded-full ${
                           isGeminiConnected ? 'bg-[var(--muted-sage)]' : 'bg-[var(--accent-orange)]'
@@ -251,7 +230,6 @@ export function AssistantDock({ onOpenSpotlight }: AssistantDockProps) {
                 <button
                   type="button"
                   onClick={clearAdvisorChat}
-                  title="Reset chat thread"
                   aria-label="Reset chat thread"
                   className="flex h-8 w-8 items-center justify-center rounded-full border border-[var(--border-subtle)] text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
                 >
@@ -263,7 +241,6 @@ export function AssistantDock({ onOpenSpotlight }: AssistantDockProps) {
                     if (isSpeaking) stopSpeaking();
                     setVoiceReplyEnabled(!voiceReplyEnabled);
                   }}
-                  title={voiceReplyEnabled ? 'Voice replies on' : 'Voice replies muted'}
                   aria-label={voiceReplyEnabled ? 'Mute voice replies' : 'Enable voice replies'}
                   className="flex h-8 w-8 items-center justify-center rounded-full border border-[var(--border-subtle)] text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
                 >
@@ -291,28 +268,13 @@ export function AssistantDock({ onOpenSpotlight }: AssistantDockProps) {
             )}
 
             {(isListening || interimTranscript || voiceError) && (
-              <div
-                aria-live="polite"
-                className="border-b border-[var(--border-subtle)] bg-[var(--accent-orange-soft)] px-5 py-2.5"
-              >
+              <div aria-live="polite" className="border-b border-[var(--border-subtle)] bg-[var(--accent-orange-soft)] px-5 py-2.5">
                 {isListening ? (
                   <div className="flex items-center justify-between gap-2">
-                    <div className="flex items-center gap-2">
-                      <span className="flex h-3.5 items-center gap-0.5" aria-hidden="true">
-                        <span className="voice-bar h-3.5 w-0.5 rounded-full bg-[var(--accent-orange)]" style={{ animationDelay: '0ms' }} />
-                        <span className="voice-bar h-3.5 w-0.5 rounded-full bg-[var(--accent-orange)]" style={{ animationDelay: '120ms' }} />
-                        <span className="voice-bar h-3.5 w-0.5 rounded-full bg-[var(--accent-orange)]" style={{ animationDelay: '240ms' }} />
-                        <span className="voice-bar h-3.5 w-0.5 rounded-full bg-[var(--accent-orange)]" style={{ animationDelay: '360ms' }} />
-                      </span>
-                      <span className="text-xs font-medium text-[var(--text-primary)]">
-                        {interimTranscript || 'Listening — ask a question or say "Open Career Explorer"...'}
-                      </span>
-                    </div>
-                    <button
-                      type="button"
-                      onClick={toggleListening}
-                      className="text-[11px] font-semibold text-[var(--accent-orange)]"
-                    >
+                    <span className="text-xs font-medium text-[var(--text-primary)]">
+                      {interimTranscript || 'Listening — ask a question or say "Open Career Explorer"...'}
+                    </span>
+                    <button type="button" onClick={toggleListening} className="text-[11px] font-semibold text-[var(--accent-orange)]">
                       Stop
                     </button>
                   </div>
@@ -323,57 +285,16 @@ export function AssistantDock({ onOpenSpotlight }: AssistantDockProps) {
             )}
 
             <div className="flex-1 space-y-3 overflow-y-auto px-5 py-4" aria-live="polite">
-              {advisorMessages.map((msg) => (
-                <div
-                  key={msg.id}
-                  className={`rounded-2xl border p-3.5 ${
-                    msg.role === 'assistant'
-                      ? 'border-[var(--border-subtle)] bg-[var(--bg-canvas)]/55'
-                      : 'ml-8 border-[var(--accent-orange)]/30 bg-[var(--accent-orange-soft)]'
-                  }`}
-                >
-                  <div className="mb-1 flex items-center justify-between text-[10px] font-semibold uppercase tracking-wider text-[var(--text-secondary)]">
-                    <span>{msg.role === 'assistant' ? msg.contextTag ?? 'CareerOS Advisor' : 'You'}</span>
-                    {msg.role === 'assistant' && (
-                      <button
-                        type="button"
-                        onClick={() => (isSpeaking ? stopSpeaking() : speakText(msg.content))}
-                        className="inline-flex items-center gap-1 text-[10px] font-medium text-[var(--text-secondary)] hover:text-[var(--accent-orange)]"
-                      >
-                        <Volume2 className="h-3 w-3" />
-                        {isSpeaking ? 'Stop' : 'Speak'}
-                      </button>
-                    )}
-                  </div>
-                  <p className="whitespace-pre-line text-xs leading-relaxed text-[var(--text-primary)]">
-                    {msg.content}
-                  </p>
-
-                  {msg.suggestedChips && msg.suggestedChips.length > 0 && (
-                    <div className="mt-2.5 flex flex-wrap gap-1.5">
-                      {msg.suggestedChips.map((chip) => (
-                        <button
-                          key={chip}
-                          type="button"
-                          onClick={() => handleQuickPrompt(chip)}
-                          className="rounded-full border border-[var(--border-strong)] bg-[var(--bg-surface)] px-2.5 py-1 text-[11px] font-medium text-[var(--text-primary)] hover:border-[var(--accent-orange)] hover:text-[var(--accent-orange)]"
-                        >
-                          {chip}
-                        </button>
-                      ))}
-                    </div>
-                  )}
-
-                  {msg.notice && (
-                    <p className="mt-2 text-[10px] text-[var(--text-secondary)]">{msg.notice}</p>
-                  )}
-                </div>
-              ))}
-              {isAdvisorThinking && (
-                <div className="rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-canvas)]/40 p-3.5 text-xs text-[var(--text-secondary)]">
-                  Thinking...
-                </div>
-              )}
+              <AssistantThread
+                messages={advisorMessages}
+                userLabel="You"
+                isThinking={isAdvisorThinking}
+                isSpeaking={isSpeaking}
+                onSpeak={speakText}
+                onStopSpeaking={stopSpeaking}
+                onSelectChip={handleQuickPrompt}
+                compact
+              />
               <div ref={threadEndRef} />
             </div>
 
@@ -427,9 +348,6 @@ export function AssistantDock({ onOpenSpotlight }: AssistantDockProps) {
                   <Send className="h-4 w-4" />
                 </button>
               </form>
-              <p className="mt-2 text-[10px] text-[var(--text-secondary)]">
-                Voice commands: “Open Career Explorer”, “Open Skills”, “Dark mode”.
-              </p>
             </div>
           </div>
         </div>
