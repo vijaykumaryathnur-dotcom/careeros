@@ -149,14 +149,22 @@ export function SettingsPage() {
           </p>
 
           <div className="grid grid-cols-1 gap-2 sm:grid-cols-12">
+            <label htmlFor="settings-gemini-key" className="sr-only">
+              Gemini API Key
+            </label>
             <input
+              id="settings-gemini-key"
               type="password"
               value={geminiKey}
               onChange={(e) => setGeminiKey(e.target.value)}
-              placeholder="AIza... (or leave blank if GEMINI_API_KEY is in .env)"
+              placeholder="Paste Gemini API key (or leave blank if GEMINI_API_KEY is in .env)"
               className="h-9 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-3 text-xs sm:col-span-6 focus:border-[var(--accent-orange)] focus:outline-none"
             />
+            <label htmlFor="settings-gemini-model" className="sr-only">
+              Gemini Model
+            </label>
             <select
+              id="settings-gemini-model"
               value={geminiModel}
               onChange={(e) => setGeminiModel(e.target.value)}
               className="h-9 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-3 text-xs sm:col-span-4"
@@ -196,10 +204,11 @@ export function SettingsPage() {
         <h2 className="font-display text-base font-semibold">Student Profile</h2>
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
           <div>
-            <label className="mb-1.5 block text-[11px] font-semibold uppercase tracking-wider text-[var(--text-secondary)]">
+            <label htmlFor="settings-fullname" className="mb-1.5 block text-[11px] font-semibold uppercase tracking-wider text-[var(--text-secondary)]">
               Full Name
             </label>
             <input
+              id="settings-fullname"
               type="text"
               value={name}
               onChange={(e) => setName(e.target.value)}
@@ -207,10 +216,11 @@ export function SettingsPage() {
             />
           </div>
           <div>
-            <label className="mb-1.5 block text-[11px] font-semibold uppercase tracking-wider text-[var(--text-secondary)]">
+            <label htmlFor="settings-hours" className="mb-1.5 block text-[11px] font-semibold uppercase tracking-wider text-[var(--text-secondary)]">
               Weekly Hours Target
             </label>
             <input
+              id="settings-hours"
               type="number"
               min={4}
               max={50}
@@ -220,10 +230,11 @@ export function SettingsPage() {
             />
           </div>
           <div className="sm:col-span-2">
-            <label className="mb-1.5 block text-[11px] font-semibold uppercase tracking-wider text-[var(--text-secondary)]">
+            <label htmlFor="settings-stage" className="mb-1.5 block text-[11px] font-semibold uppercase tracking-wider text-[var(--text-secondary)]">
               Stage / Cohort
             </label>
             <input
+              id="settings-stage"
               type="text"
               value={stage}
               onChange={(e) => setStage(e.target.value)}

@@ -73,10 +73,11 @@ export function OnboardingPage() {
 
             <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
               <div>
-                <label className="mb-1.5 block text-[11px] font-semibold uppercase tracking-wider text-[var(--text-secondary)]">
+                <label htmlFor="onboard-fullname" className="mb-1.5 block text-[11px] font-semibold uppercase tracking-wider text-[var(--text-secondary)]">
                   Full Name
                 </label>
                 <input
+                  id="onboard-fullname"
                   type="text"
                   value={fullName}
                   onChange={(e) => setFullName(e.target.value)}
@@ -85,10 +86,11 @@ export function OnboardingPage() {
               </div>
 
               <div>
-                <label className="mb-1.5 block text-[11px] font-semibold uppercase tracking-wider text-[var(--text-secondary)]">
+                <label htmlFor="onboard-hours" className="mb-1.5 block text-[11px] font-semibold uppercase tracking-wider text-[var(--text-secondary)]">
                   Weekly Study Budget ({weeklyHours} hrs/wk)
                 </label>
                 <input
+                  id="onboard-hours"
                   type="range"
                   min={5}
                   max={35}
