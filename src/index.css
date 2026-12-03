@@ -1,0 +1,133 @@
+@import "tailwindcss";
+
+@custom-variant dark (&:where(.dark, .dark *));
+
+:root {
+  --bg-canvas: #F3EBDD;
+  --bg-surface: #F8F5EE;
+  --bg-elevated: #FCFBF7;
+  --bg-inset: #EFE7D8;
+  --bg-mat: #E9DFCD;
+  --border-subtle: #DED5C5;
+  --border-strong: #C9BDA8;
+  --text-primary: #24231F;
+  --text-secondary: #77736B;
+  --accent-orange: #E87543;
+  --accent-orange-soft: rgba(232, 117, 67, 0.12);
+  --muted-sage: #A3AA94;
+  --muted-sage-soft: rgba(163, 170, 148, 0.18);
+  --bar-neutral: #D5CCB9;
+  --bar-neutral-strong: #B8AE9A;
+}
+
+.dark {
+  --bg-canvas: #222222;
+  --bg-surface: #151515;
+  --bg-elevated: #1B1B1A;
+  --bg-inset: #1C1C1B;
+  --bg-mat: #1A1A19;
+  --border-subtle: #2B2A27;
+  --border-strong: #3E3C37;
+  --text-primary: #F4F0E8;
+  --text-secondary: #9C968B;
+  --accent-orange: #E87543;
+  --accent-orange-soft: rgba(232, 117, 67, 0.16);
+  --muted-sage: #A3AA94;
+  --muted-sage-soft: rgba(163, 170, 148, 0.16);
+  --bar-neutral: #2F2E2A;
+  --bar-neutral-strong: #4A4740;
+}
+
+@layer base {
+  html,
+  body {
+    background-color: var(--bg-canvas);
+    color: var(--text-primary);
+    font-family: 'DM Sans', 'Manrope', -apple-system, BlinkMacSystemFont, sans-serif;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    font-feature-settings: "ss01" on, "cv02" on;
+  }
+
+  h1,
+  h2,
+  h3,
+  h4 {
+    font-family: 'Manrope', 'DM Sans', sans-serif;
+    letter-spacing: -0.025em;
+  }
+}
+
+.font-editorial {
+  font-family: 'Instrument Serif', Georgia, serif;
+  letter-spacing: -0.02em;
+}
+
+.font-display {
+  font-family: 'Manrope', 'DM Sans', sans-serif;
+  letter-spacing: -0.03em;
+}
+
+.font-body {
+  font-family: 'DM Sans', sans-serif;
+}
+
+/* Editorial Swiss diagonal-hatched divider from Reference 1 */
+.swiss-hatch-rule {
+  height: 7px;
+  background-image: repeating-linear-gradient(
+    -45deg,
+    var(--border-strong),
+    var(--border-strong) 1px,
+    transparent 1px,
+    transparent 4px
+  );
+  opacity: 0.65;
+}
+
+/* Chamfered editorial frame corner accent */
+.editorial-chamfer {
+  clip-path: polygon(
+    14px 0,
+    calc(100% - 14px) 0,
+    100% 14px,
+    100% calc(100% - 14px),
+    calc(100% - 14px) 100%,
+    14px 100%,
+    0 calc(100% - 14px),
+    0 14px
+  );
+}
+
+/* Subtle custom scrollbars matching cream / dark surfaces */
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+::-webkit-scrollbar-thumb {
+  background: var(--border-strong);
+  border-radius: 9999px;
+}
+
+/* Apple-grade subtle acoustic waveform & spring transitions */
+@keyframes voiceWave {
+  0%,
+  100% {
+    transform: scaleY(0.35);
+  }
+  50% {
+    transform: scaleY(1);
+  }
+}
+
+.voice-bar {
+  transform-origin: center;
+  animation: voiceWave 0.75s cubic-bezier(0.4, 0, 0.2, 1) infinite;
+}
+
+.apple-ease {
+  transition-timing-function: cubic-bezier(0.16, 1, 0.3, 1);
+}
