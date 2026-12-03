@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react';
 import { CheckCircle2, Circle, Disc, Plus } from 'lucide-react';
 import { MetricInfoTip } from '../components/ui/MetricInfoTip';
-import { useCareer } from '../context/CareerContext';
+import { useCareer } from '../context/careerStore';
 import type { MilestoneStatus } from '../types/career';
 
 export function RoadmapPage() {

@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react';
 import { Check, X } from 'lucide-react';
 import { OpportunityCard } from '../components/opportunities/OpportunityCard';
-import { useCareer } from '../context/CareerContext';
+import { useCareer } from '../context/careerStore';
 import { computeOpportunityMatch } from '../lib/careerMetrics';
 import type { OpportunityItem } from '../types/career';
 
@@ -93,7 +93,12 @@ export function OpportunitiesPage() {
 
       {/* Role Match Inspection Panel */}
       {selectedOpp && (
-        <div className="fixed inset-0 z-50 flex justify-end bg-black/40">
+        <div
+          className="fixed inset-0 z-50 flex justify-end bg-black/40"
+          role="dialog"
+          aria-modal="true"
+          aria-label={`${selectedOpp.company} ${selectedOpp.role} details`}
+        >
           <div className="flex h-full w-full max-w-md flex-col justify-between border-l border-[var(--border-subtle)] bg-[var(--bg-surface)] p-6 overflow-y-auto">
             <div>
               <div className="flex items-start justify-between">

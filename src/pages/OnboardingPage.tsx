@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { ArrowLeft, ArrowRight, Check } from 'lucide-react';
-import { useCareer } from '../context/CareerContext';
+import { useCareer } from '../context/careerStore';
 
 const STAGES = [
   '2nd Year Undergraduate · CS / Engineering',

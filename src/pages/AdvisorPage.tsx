@@ -1,15 +1,11 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Check, KeyRound, Mic, MicOff, RotateCcw, Send, Sparkles, Volume2, VolumeX } from 'lucide-react';
+import { KeyRound, Mic, MicOff, RotateCcw, Send, Sparkles, Volume2, VolumeX } from 'lucide-react';
+import { GeminiConnectForm } from '../components/advisor/GeminiConnectForm';
 import { MetricInfoTip } from '../components/ui/MetricInfoTip';
-import { useCareer } from '../context/CareerContext';
+import { useCareer } from '../context/careerStore';
 import { useVoiceAssistant } from '../hooks/useVoiceAssistant';
-import {
-  parseVoiceCommand,
-  setStoredGeminiKey,
-  testGeminiConnection,
-  type AdvisorCoachMode,
-} from '../services/aiAdvisor';
+import { parseVoiceCommand, type AdvisorCoachMode } from '../services/aiAdvisor';
 
 const MODES: Array<{ id: AdvisorCoachMode; label: string; prompts: string[] }> = [
   {
@@ -64,9 +60,6 @@ export function AdvisorPage() {
   const [prompt, setPrompt] = useState('');
   const [coachMode, setCoachMode] = useState<AdvisorCoachMode>('doubt');
   const [showKeyBox, setShowKeyBox] = useState(false);
-  const [keyDraft, setKeyDraft] = useState('');
-  const [keyFeedback, setKeyFeedback] = useState<{ ok?: boolean; text: string } | null>(null);
-  const [testingKey, setTestingKey] = useState(false);
 
   const navigate = useNavigate();
   const speakRef = useRef<(text: string) => void>(() => {});
@@ -85,8 +78,7 @@ export function AdvisorPage() {
         speakRef.current(res.reply);
       }
     },
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-    [voiceReplyEnabled, coachMode]
+    [coachMode, navigate, selectTargetTrack, sendAdvisorPrompt, setTheme, voiceReplyEnabled]
   );
 
   const {
@@ -111,23 +103,6 @@ export function AdvisorPage() {
     await sendAdvisorPrompt(text, '/advisor', coachMode);
   };
 
-  const handleConnectGemini = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!keyDraft.trim()) return;
-    setTestingKey(true);
-    setKeyFeedback(null);
-    const result = await testGeminiConnection(keyDraft.trim());
-    setTestingKey(false);
-    if (result.ok) {
-      setStoredGeminiKey(keyDraft.trim());
-      await refreshGeminiStatus();
-      setKeyFeedback({ ok: true, text: result.detail });
-      setTimeout(() => setShowKeyBox(false), 1200);
-    } else {
-      setKeyFeedback({ ok: false, text: result.detail });
-    }
-  };
-
   const activeModeObj = MODES.find((m) => m.id === coachMode) ?? MODES[0];
 
   return (
@@ -144,6 +119,7 @@ export function AdvisorPage() {
           <button
             type="button"
             onClick={() => setShowKeyBox((v) => !v)}
+            aria-expanded={showKeyBox}
             className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-[11px] font-semibold ${
               isGeminiConnected
                 ? 'border-[var(--muted-sage)]/50 bg-[var(--muted-sage-soft)] text-[var(--text-primary)]'
@@ -178,50 +154,22 @@ export function AdvisorPage() {
       </div>
 
       {showKeyBox && (
-        <form
-          onSubmit={handleConnectGemini}
-          className="rounded-2xl border border-[var(--accent-orange)]/40 bg-[var(--bg-surface)] p-4 space-y-2.5"
-        >
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <p className="text-xs font-semibold">
-              Connect Gemini API Key for live generative answers
-            </p>
-            <span className="text-[11px] text-[var(--text-secondary)]">
-              Or set GEMINI_API_KEY in d:\careeros\.env
-            </span>
-          </div>
-          <div className="flex flex-col gap-2 sm:flex-row">
-            <input
-              type="password"
-              value={keyDraft}
-              onChange={(e) => setKeyDraft(e.target.value)}
-              placeholder="Paste your Gemini API key"
-              className="h-9 flex-1 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-canvas)]/50 px-3 text-xs text-[var(--text-primary)] placeholder:text-[var(--text-secondary)] focus:border-[var(--accent-orange)] focus:outline-none"
-            />
-            <button
-              type="submit"
-              disabled={testingKey || !keyDraft.trim()}
-              className="inline-flex h-9 items-center justify-center gap-1.5 rounded-xl bg-[var(--accent-orange)] px-4 text-xs font-semibold text-[#FCFBF7] disabled:opacity-50"
-            >
-              {testingKey ? 'Verifying...' : 'Verify & Activate'}
-              {!testingKey && <Check className="h-3.5 w-3.5" />}
-            </button>
-          </div>
-          {keyFeedback && (
-            <p className={`text-xs ${keyFeedback.ok ? 'text-[var(--muted-sage)]' : 'text-[var(--accent-orange)]'}`}>
-              {keyFeedback.text}
-            </p>
-          )}
-        </form>
+        <GeminiConnectForm
+          onSuccess={async () => {
+            await refreshGeminiStatus();
+            setTimeout(() => setShowKeyBox(false), 1200);
+          }}
+        />
       )}
 
-      {/* Mode Switcher */}
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <div className="flex flex-wrap gap-1.5">
+        <div className="flex flex-wrap gap-1.5" role="tablist" aria-label="Advisor modes">
           {MODES.map((m) => (
             <button
               key={m.id}
               type="button"
+              role="tab"
+              aria-selected={coachMode === m.id}
               onClick={() => setCoachMode(m.id)}
               className={`rounded-full px-3.5 py-1.5 text-xs font-medium transition-colors ${
                 coachMode === m.id
@@ -241,9 +189,8 @@ export function AdvisorPage() {
       </div>
 
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
-        {/* Left 8 cols: Advisor Thread */}
         <section className="flex min-h-[540px] flex-col justify-between rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-5 lg:col-span-8">
-          <div className="space-y-4 overflow-y-auto pr-1">
+          <div className="space-y-4 overflow-y-auto pr-1" aria-live="polite">
             {(isListening || interimTranscript || voiceError) && (
               <div className="rounded-xl border border-[var(--accent-orange)]/35 bg-[var(--accent-orange-soft)] px-4 py-2.5 text-xs">
                 {isListening
@@ -340,7 +287,11 @@ export function AdvisorPage() {
               >
                 {isListening ? <MicOff className="h-4 w-4" /> : <Mic className="h-4 w-4" />}
               </button>
+              <label htmlFor="advisor-chat-input" className="sr-only">
+                Ask AI Career Advisor
+              </label>
               <input
+                id="advisor-chat-input"
                 type="text"
                 value={prompt}
                 onChange={(e) => setPrompt(e.target.value)}
@@ -359,7 +310,6 @@ export function AdvisorPage() {
           </div>
         </section>
 
-        {/* Right 4 cols: Live Grounding Context */}
         <aside className="space-y-4 lg:col-span-4">
           <div className="rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-5">
             <div className="flex items-center gap-2">

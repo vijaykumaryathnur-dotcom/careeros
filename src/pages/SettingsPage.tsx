@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Check, Database, Mic, Moon, RotateCcw, Sparkles, Sun, Volume2 } from 'lucide-react';
-import { useCareer } from '../context/CareerContext';
+import { useCareer } from '../context/careerStore';
 import {
   GEMINI_MODELS,
   getStoredGeminiKey,

@@ -9,8 +9,9 @@ import {
   XAxis,
   YAxis,
 } from 'recharts';
-import { useCareer } from '../../context/CareerContext';
+import { useCareer } from '../../context/careerStore';
 import { computeSkillGaps } from '../../lib/careerMetrics';
+import { getSwissAxisPalette, getSwissTooltipProps } from '../../lib/chartTheme';
 
 /**
  * Custom Swiss Bar Shape reproducing Reference 1:
@@ -103,10 +104,8 @@ export function SwissTelemetryGrid() {
 
   const [hoveredMatrixDay, setHoveredMatrixDay] = useState<number | null>(null);
 
-  const capStroke = theme === 'dark' ? '#F4F0E8' : '#24231F';
-  const neutralBarFill = theme === 'dark' ? '#2F2E2A' : '#D5CCB9';
-  const neutralHatchStroke = theme === 'dark' ? '#4C4A43' : '#ACA391';
-  const axisTextFill = theme === 'dark' ? '#9C968B' : '#77736B';
+  const { capStroke, neutralBarFill, neutralHatchStroke, axisTextFill } = getSwissAxisPalette(theme);
+  const tooltipProps = getSwissTooltipProps(theme);
 
   const topSkills = useMemo(() => {
     const gaps = computeSkillGaps(skills, activeTrack);
@@ -237,22 +236,7 @@ export function SwissTelemetryGrid() {
                   <YAxis hide domain={[0, 'dataMax + 0.8']} />
                   <Tooltip
                     cursor={{ fill: 'rgba(232,117,67,0.08)' }}
-                    wrapperStyle={{ pointerEvents: 'none' }}
-                    contentStyle={{
-                      backgroundColor: theme === 'dark' ? '#151515' : '#FCFBF7',
-                      borderColor: theme === 'dark' ? '#3E3C37' : '#C9BDA8',
-                      borderRadius: '8px',
-                      fontSize: '12px',
-                      color: theme === 'dark' ? '#F4F0E8' : '#24231F',
-                    }}
-                    itemStyle={{
-                      color: theme === 'dark' ? '#F4F0E8' : '#24231F',
-                      fontWeight: 500,
-                    }}
-                    labelStyle={{
-                      color: theme === 'dark' ? '#9C968B' : '#77736B',
-                      fontWeight: 600,
-                    }}
+                    {...tooltipProps}
                     formatter={(value) => [`${value} hrs`, 'Logged']}
                   />
                   <Bar
@@ -410,22 +394,7 @@ export function SwissTelemetryGrid() {
                   <YAxis hide domain={[0, 100]} />
                   <Tooltip
                     cursor={false}
-                    wrapperStyle={{ pointerEvents: 'none' }}
-                    contentStyle={{
-                      backgroundColor: theme === 'dark' ? '#151515' : '#FCFBF7',
-                      borderColor: theme === 'dark' ? '#3E3C37' : '#C9BDA8',
-                      borderRadius: '8px',
-                      fontSize: '12px',
-                      color: theme === 'dark' ? '#F4F0E8' : '#24231F',
-                    }}
-                    itemStyle={{
-                      color: theme === 'dark' ? '#F4F0E8' : '#24231F',
-                      fontWeight: 500,
-                    }}
-                    labelStyle={{
-                      color: theme === 'dark' ? '#9C968B' : '#77736B',
-                      fontWeight: 600,
-                    }}
+                    {...tooltipProps}
                     formatter={(val) => [`${val}%`, 'Readiness']}
                   />
                   <Bar

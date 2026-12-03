@@ -18,7 +18,7 @@ import {
   Sun,
   X,
 } from 'lucide-react';
-import { useCareer } from '../../context/CareerContext';
+import { useCareer } from '../../context/careerStore';
 import { AssistantDock } from '../advisor/AssistantDock';
 import { SpotlightCommandBar } from '../command/SpotlightCommandBar';
 
@@ -218,6 +218,12 @@ export function AppShell() {
 
   return (
     <div className="min-h-screen bg-[var(--bg-canvas)] p-2 sm:p-4 lg:p-5 transition-colors duration-200">
+      <a
+        href="#main-content"
+        className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-50 focus:rounded-lg focus:bg-[var(--text-primary)] focus:px-3 focus:py-2 focus:text-xs focus:font-semibold focus:text-[var(--bg-surface)]"
+      >
+        Skip to main content
+      </a>
       {/* Rounded Application Shell — viewport-locked on desktop so header never clips */}
       <div className="mx-auto flex min-h-[calc(100vh-1rem)] sm:min-h-[calc(100vh-2rem)] lg:h-[calc(100vh-2.5rem)] max-w-[1440px] overflow-x-clip lg:overflow-hidden rounded-[22px] border border-[var(--border-subtle)] bg-[var(--bg-surface)] shadow-[0_24px_60px_-30px_rgba(36,35,31,0.18)]">
         {/* Desktop Sidebar */}
@@ -418,7 +424,7 @@ export function AppShell() {
           </header>
 
           {/* Main Workspace Area — generous pb-28 ensures bottom content clears floating Ask AI dock */}
-          <main className="flex-1 overflow-y-auto p-4 pb-28 sm:p-6 sm:pb-28 lg:p-7 lg:pb-28">
+          <main id="main-content" className="flex-1 overflow-y-auto p-4 pb-28 sm:p-6 sm:pb-28 lg:p-7 lg:pb-28">
             <Outlet />
           </main>
         </div>

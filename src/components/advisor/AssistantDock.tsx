@@ -1,9 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import {
-  Check,
   Command,
-  KeyRound,
   Mic,
   MicOff,
   RotateCcw,
@@ -13,18 +11,25 @@ import {
   VolumeX,
   X,
 } from 'lucide-react';
-import { useCareer } from '../../context/CareerContext';
+import { useCareer } from '../../context/careerStore';
 import { useVoiceAssistant } from '../../hooks/useVoiceAssistant';
-import {
-  getPageDoubtSuggestions,
-  parseVoiceCommand,
-  setStoredGeminiKey,
-  testGeminiConnection,
-} from '../../services/aiAdvisor';
+import { getPageDoubtSuggestions, parseVoiceCommand } from '../../services/aiAdvisor';
+import { GeminiConnectForm } from './GeminiConnectForm';
 
 interface AssistantDockProps {
   onOpenSpotlight: () => void;
 }
+
+const ROUTE_LABEL_MAP: Record<string, string> = {
+  '/dashboard': 'Overview',
+  '/career-dna': 'Career DNA',
+  '/explorer': 'Career Explorer',
+  '/skills': 'Skill Intelligence',
+  '/roadmap': 'My Roadmap',
+  '/opportunities': 'Opportunities',
+  '/advisor': 'AI Advisor',
+  '/settings': 'Settings',
+};
 
 export function AssistantDock({ onOpenSpotlight }: AssistantDockProps) {
   const {
@@ -46,27 +51,13 @@ export function AssistantDock({ onOpenSpotlight }: AssistantDockProps) {
   const [input, setInput] = useState('');
   const [commandToast, setCommandToast] = useState<string | null>(null);
   const [showKeyInput, setShowKeyInput] = useState(false);
-  const [keyDraft, setKeyDraft] = useState('');
-  const [keyStatus, setKeyStatus] = useState<{ ok?: boolean; text: string } | null>(null);
-  const [testingKey, setTestingKey] = useState(false);
 
   const location = useLocation();
   const navigate = useNavigate();
   const threadEndRef = useRef<HTMLDivElement | null>(null);
   const speakRef = useRef<(text: string) => void>(() => {});
 
-  const routeLabelMap: Record<string, string> = {
-    '/dashboard': 'Overview',
-    '/career-dna': 'Career DNA',
-    '/explorer': 'Career Explorer',
-    '/skills': 'Skill Intelligence',
-    '/roadmap': 'My Roadmap',
-    '/opportunities': 'Opportunities',
-    '/advisor': 'AI Advisor',
-    '/settings': 'Settings',
-  };
-
-  const currentPageLabel = routeLabelMap[location.pathname] ?? 'CareerOS';
+  const currentPageLabel = ROUTE_LABEL_MAP[location.pathname] ?? 'CareerOS';
   const suggestions = getPageDoubtSuggestions(location.pathname);
 
   const handleVoiceTranscript = useCallback(
@@ -94,8 +85,16 @@ export function AssistantDock({ onOpenSpotlight }: AssistantDockProps) {
         speakRef.current(res.reply);
       }
     },
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-    [location.pathname, milestones, voiceReplyEnabled]
+    [
+      location.pathname,
+      milestones,
+      navigate,
+      selectTargetTrack,
+      sendAdvisorPrompt,
+      setTheme,
+      toggleMilestoneStatus,
+      voiceReplyEnabled,
+    ]
   );
 
   const {
@@ -137,27 +136,14 @@ export function AssistantDock({ onOpenSpotlight }: AssistantDockProps) {
     }
   };
 
-  const handleConnectGemini = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!keyDraft.trim()) return;
-    setTestingKey(true);
-    setKeyStatus(null);
-    const result = await testGeminiConnection(keyDraft.trim());
-    setTestingKey(false);
-    if (result.ok) {
-      setStoredGeminiKey(keyDraft.trim());
-      await refreshGeminiStatus();
-      setKeyStatus({ ok: true, text: result.detail });
-      setTimeout(() => setShowKeyInput(false), 1200);
-    } else {
-      setKeyStatus({ ok: false, text: result.detail });
-    }
-  };
-
   return (
     <>
       {commandToast && (
-        <div className="fixed bottom-20 right-6 z-50 rounded-full border border-[var(--accent-orange)]/40 bg-[var(--bg-elevated)] px-4 py-2 text-xs font-medium text-[var(--text-primary)] shadow-lg">
+        <div
+          role="status"
+          aria-live="polite"
+          className="fixed bottom-20 right-6 z-50 rounded-full border border-[var(--accent-orange)]/40 bg-[var(--bg-elevated)] px-4 py-2 text-xs font-medium text-[var(--text-primary)] shadow-lg"
+        >
           {commandToast}
         </div>
       )}
@@ -168,6 +154,7 @@ export function AssistantDock({ onOpenSpotlight }: AssistantDockProps) {
             type="button"
             onClick={onOpenSpotlight}
             title="Open Command & Search (⌘K)"
+            aria-label="Open Spotlight Command Bar"
             className="hidden sm:inline-flex h-8 items-center gap-1 rounded-full px-2.5 text-[11px] font-medium text-[var(--text-secondary)] hover:bg-[var(--bg-inset)] hover:text-[var(--text-primary)]"
           >
             <Command className="h-3 w-3" />
@@ -218,6 +205,7 @@ export function AssistantDock({ onOpenSpotlight }: AssistantDockProps) {
           <div
             className="apple-ease flex h-full w-full max-w-[440px] flex-col border-l border-[var(--border-subtle)] bg-[var(--bg-surface)]/98 shadow-2xl"
             role="dialog"
+            aria-modal="true"
             aria-label="CareerOS AI & Voice Assistant"
           >
             <div className="flex items-center justify-between border-b border-[var(--border-subtle)] px-5 py-4">
@@ -250,6 +238,7 @@ export function AssistantDock({ onOpenSpotlight }: AssistantDockProps) {
                     <button
                       type="button"
                       onClick={() => setShowKeyInput((v) => !v)}
+                      aria-expanded={showKeyInput}
                       className="text-[10px] font-semibold text-[var(--accent-orange)] hover:underline"
                     >
                       {isGeminiConnected ? 'Change Key' : 'Connect Gemini'}
@@ -263,6 +252,7 @@ export function AssistantDock({ onOpenSpotlight }: AssistantDockProps) {
                   type="button"
                   onClick={clearAdvisorChat}
                   title="Reset chat thread"
+                  aria-label="Reset chat thread"
                   className="flex h-8 w-8 items-center justify-center rounded-full border border-[var(--border-subtle)] text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
                 >
                   <RotateCcw className="h-3.5 w-3.5" />
@@ -274,6 +264,7 @@ export function AssistantDock({ onOpenSpotlight }: AssistantDockProps) {
                     setVoiceReplyEnabled(!voiceReplyEnabled);
                   }}
                   title={voiceReplyEnabled ? 'Voice replies on' : 'Voice replies muted'}
+                  aria-label={voiceReplyEnabled ? 'Mute voice replies' : 'Enable voice replies'}
                   className="flex h-8 w-8 items-center justify-center rounded-full border border-[var(--border-subtle)] text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
                 >
                   {voiceReplyEnabled ? <Volume2 className="h-3.5 w-3.5" /> : <VolumeX className="h-3.5 w-3.5" />}
@@ -290,49 +281,24 @@ export function AssistantDock({ onOpenSpotlight }: AssistantDockProps) {
             </div>
 
             {showKeyInput && (
-              <form
-                onSubmit={handleConnectGemini}
-                className="border-b border-[var(--border-subtle)] bg-[var(--bg-canvas)]/70 px-5 py-3 space-y-2"
-              >
-                <div className="flex items-center gap-1.5 text-[11px] font-semibold text-[var(--text-primary)]">
-                  <KeyRound className="h-3.5 w-3.5 text-[var(--accent-orange)]" />
-                  <span>Connect Gemini API Key</span>
-                </div>
-                <div className="flex gap-2">
-                  <input
-                    type="password"
-                    value={keyDraft}
-                    onChange={(e) => setKeyDraft(e.target.value)}
-                    placeholder="Paste Gemini API key"
-                    className="h-8 flex-1 rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-2.5 text-xs focus:border-[var(--accent-orange)] focus:outline-none"
-                  />
-                  <button
-                    type="submit"
-                    disabled={testingKey || !keyDraft.trim()}
-                    className="inline-flex h-8 items-center gap-1 rounded-lg bg-[var(--accent-orange)] px-3 text-[11px] font-semibold text-[#FCFBF7] disabled:opacity-50"
-                  >
-                    {testingKey ? 'Testing...' : 'Verify'}
-                    {!testingKey && <Check className="h-3 w-3" />}
-                  </button>
-                </div>
-                {keyStatus && (
-                  <p
-                    className={`text-[11px] ${
-                      keyStatus.ok ? 'text-[var(--muted-sage)]' : 'text-[var(--accent-orange)]'
-                    }`}
-                  >
-                    {keyStatus.text}
-                  </p>
-                )}
-              </form>
+              <GeminiConnectForm
+                compact
+                onSuccess={async () => {
+                  await refreshGeminiStatus();
+                  setTimeout(() => setShowKeyInput(false), 1200);
+                }}
+              />
             )}
 
             {(isListening || interimTranscript || voiceError) && (
-              <div className="border-b border-[var(--border-subtle)] bg-[var(--accent-orange-soft)] px-5 py-2.5">
+              <div
+                aria-live="polite"
+                className="border-b border-[var(--border-subtle)] bg-[var(--accent-orange-soft)] px-5 py-2.5"
+              >
                 {isListening ? (
                   <div className="flex items-center justify-between gap-2">
                     <div className="flex items-center gap-2">
-                      <span className="flex h-3.5 items-center gap-0.5">
+                      <span className="flex h-3.5 items-center gap-0.5" aria-hidden="true">
                         <span className="voice-bar h-3.5 w-0.5 rounded-full bg-[var(--accent-orange)]" style={{ animationDelay: '0ms' }} />
                         <span className="voice-bar h-3.5 w-0.5 rounded-full bg-[var(--accent-orange)]" style={{ animationDelay: '120ms' }} />
                         <span className="voice-bar h-3.5 w-0.5 rounded-full bg-[var(--accent-orange)]" style={{ animationDelay: '240ms' }} />
@@ -356,7 +322,7 @@ export function AssistantDock({ onOpenSpotlight }: AssistantDockProps) {
               </div>
             )}
 
-            <div className="flex-1 space-y-3 overflow-y-auto px-5 py-4">
+            <div className="flex-1 space-y-3 overflow-y-auto px-5 py-4" aria-live="polite">
               {advisorMessages.map((msg) => (
                 <div
                   key={msg.id}
@@ -441,7 +407,11 @@ export function AssistantDock({ onOpenSpotlight }: AssistantDockProps) {
                 >
                   {isListening ? <MicOff className="h-4 w-4" /> : <Mic className="h-4 w-4" />}
                 </button>
+                <label htmlFor="dock-chat-input" className="sr-only">
+                  Ask CareerOS Assistant
+                </label>
                 <input
+                  id="dock-chat-input"
                   type="text"
                   value={input}
                   onChange={(e) => setInput(e.target.value)}

@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { ArrowRight, Flame, Lock, Moon, Sun } from 'lucide-react';
-import { useCareer } from '../context/CareerContext';
+import { useCareer } from '../context/careerStore';
 
 export function AuthPage() {
   const {
@@ -135,10 +135,11 @@ export function AuthPage() {
           <form onSubmit={handleSubmit} className="space-y-4">
             {mode === 'signup' && (
               <div>
-                <label className="mb-1.5 block text-[11px] font-semibold uppercase tracking-wider text-[var(--text-secondary)]">
+                <label htmlFor="auth-fullname" className="mb-1.5 block text-[11px] font-semibold uppercase tracking-wider text-[var(--text-secondary)]">
                   Full Name
                 </label>
                 <input
+                  id="auth-fullname"
                   type="text"
                   required
                   value={fullName}
@@ -150,10 +151,11 @@ export function AuthPage() {
             )}
 
             <div>
-              <label className="mb-1.5 block text-[11px] font-semibold uppercase tracking-wider text-[var(--text-secondary)]">
+              <label htmlFor="auth-email" className="mb-1.5 block text-[11px] font-semibold uppercase tracking-wider text-[var(--text-secondary)]">
                 Email Address
               </label>
               <input
+                id="auth-email"
                 type="email"
                 required
                 value={email}
@@ -164,10 +166,11 @@ export function AuthPage() {
             </div>
 
             <div>
-              <label className="mb-1.5 block text-[11px] font-semibold uppercase tracking-wider text-[var(--text-secondary)]">
+              <label htmlFor="auth-password" className="mb-1.5 block text-[11px] font-semibold uppercase tracking-wider text-[var(--text-secondary)]">
                 Password
               </label>
               <input
+                id="auth-password"
                 type="password"
                 required
                 minLength={6}

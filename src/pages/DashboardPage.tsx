@@ -5,7 +5,7 @@ import { ContextualAdvisorPanel } from '../components/advisor/ContextualAdvisorP
 import { SwissTelemetryGrid } from '../components/charts/SwissTelemetryGrid';
 import { OpportunityCard } from '../components/opportunities/OpportunityCard';
 import { MetricInfoTip } from '../components/ui/MetricInfoTip';
-import { useCareer } from '../context/CareerContext';
+import { useCareer } from '../context/careerStore';
 import { computeOpportunityMatch, computeSkillGaps } from '../lib/careerMetrics';
 
 const CALENDAR_DAYS = [

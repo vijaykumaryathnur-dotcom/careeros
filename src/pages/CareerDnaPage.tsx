@@ -9,8 +9,9 @@ import {
 } from 'recharts';
 import { Check, Edit3 } from 'lucide-react';
 import { MetricInfoTip } from '../components/ui/MetricInfoTip';
-import { useCareer } from '../context/CareerContext';
+import { useCareer } from '../context/careerStore';
 import { computeUserDnaAxes } from '../lib/careerMetrics';
+import { getSwissAxisPalette, getSwissTooltipProps } from '../lib/chartTheme';
 
 export function CareerDnaPage() {
   const { profile, skills, activeTrack, theme, updateProfile, readinessScore, skillFitScore } = useCareer();
@@ -27,6 +28,9 @@ export function CareerDnaPage() {
       { axis: 'Leadership', user: userAxes.leadership, target: activeTrack.dnaWeights.leadership },
     ];
   }, [skills, profile, activeTrack]);
+
+  const { gridStroke, axisTextFill } = getSwissAxisPalette(theme);
+  const tooltipProps = getSwissTooltipProps(theme);
 
   const handleSaveStatement = () => {
     updateProfile({ careerStatement: draftStatement });
@@ -71,28 +75,12 @@ export function CareerDnaPage() {
           <div className="h-[300px] w-full">
             <ResponsiveContainer width="100%" height="100%">
               <RadarChart data={radarData} outerRadius="74%">
-                <PolarGrid stroke={theme === 'dark' ? '#3E3C37' : '#D5CCB9'} />
+                <PolarGrid stroke={gridStroke} />
                 <PolarAngleAxis
                   dataKey="axis"
-                  tick={{ fill: theme === 'dark' ? '#9C968B' : '#77736B', fontSize: 11 }}
+                  tick={{ fill: axisTextFill, fontSize: 11 }}
                 />
-                <Tooltip
-                  wrapperStyle={{ pointerEvents: 'none' }}
-                  contentStyle={{
-                    backgroundColor: theme === 'dark' ? '#151515' : '#FCFBF7',
-                    borderColor: theme === 'dark' ? '#3E3C37' : '#C9BDA8',
-                    borderRadius: '8px',
-                    fontSize: '12px',
-                    color: theme === 'dark' ? '#F4F0E8' : '#24231F',
-                  }}
-                  itemStyle={{
-                    color: theme === 'dark' ? '#F4F0E8' : '#24231F',
-                  }}
-                  labelStyle={{
-                    color: theme === 'dark' ? '#9C968B' : '#77736B',
-                    fontWeight: 600,
-                  }}
-                />
+                <Tooltip {...tooltipProps} />
                 <Radar
                   name={activeTrack.title}
                   dataKey="target"

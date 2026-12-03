@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { ArrowRight, Compass, Moon, Search, Sparkles, Sun, X } from 'lucide-react';
-import { useCareer } from '../../context/CareerContext';
+import { useCareer } from '../../context/careerStore';
 
 interface SpotlightCommandBarProps {
   open: boolean;
@@ -66,6 +66,7 @@ export function SpotlightCommandBar({ open, onClose }: SpotlightCommandBarProps)
         className="w-full max-w-xl overflow-hidden rounded-2xl border border-[var(--border-strong)] bg-[var(--bg-elevated)] shadow-2xl"
         onClick={(e) => e.stopPropagation()}
         role="dialog"
+        aria-modal="true"
         aria-label="Spotlight Command Bar"
       >
         <div className="flex items-center gap-3 border-b border-[var(--border-subtle)] px-4 py-3.5">

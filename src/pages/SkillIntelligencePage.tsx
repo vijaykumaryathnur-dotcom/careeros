@@ -8,8 +8,9 @@ import {
   YAxis,
 } from 'recharts';
 import { MetricInfoTip } from '../components/ui/MetricInfoTip';
-import { useCareer } from '../context/CareerContext';
+import { useCareer } from '../context/careerStore';
 import { computeSkillGaps } from '../lib/careerMetrics';
+import { getSwissAxisPalette, getSwissTooltipProps } from '../lib/chartTheme';
 
 const DOMAINS = [
   'All',
@@ -67,9 +68,8 @@ export function SkillIntelligencePage() {
     [gaps]
   );
 
-  const axisColor = theme === 'dark' ? '#9C968B' : '#77736B';
-  const capStroke = theme === 'dark' ? '#F4F0E8' : '#24231F';
-  const targetBarFill = theme === 'dark' ? '#2F2E2A' : '#D5CCB9';
+  const { axisTextFill: axisColor, capStroke, neutralBarFill: targetBarFill } = getSwissAxisPalette(theme);
+  const tooltipProps = getSwissTooltipProps(theme);
 
   return (
     <div className="space-y-6">
@@ -169,24 +169,7 @@ export function SkillIntelligencePage() {
                 cursor={{ fill: 'rgba(232,117,67,0.08)' }}
                 position={{ y: 0 }}
                 allowEscapeViewBox={{ x: false, y: false }}
-                wrapperStyle={{ pointerEvents: 'none', zIndex: 25 }}
-                contentStyle={{
-                  backgroundColor: theme === 'dark' ? '#151515' : '#FCFBF7',
-                  borderColor: theme === 'dark' ? '#3E3C37' : '#C9BDA8',
-                  borderRadius: '8px',
-                  fontSize: '11px',
-                  padding: '6px 10px',
-                  color: theme === 'dark' ? '#F4F0E8' : '#24231F',
-                }}
-                itemStyle={{
-                  color: theme === 'dark' ? '#F4F0E8' : '#24231F',
-                  padding: 0,
-                }}
-                labelStyle={{
-                  color: theme === 'dark' ? '#9C968B' : '#77736B',
-                  fontWeight: 600,
-                  marginBottom: '2px',
-                }}
+                {...tooltipProps}
               />
               <Bar
                 dataKey="current"

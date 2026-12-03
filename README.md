@@ -39,6 +39,11 @@ cp .env.example .env
 
 # 3. Start development server
 npm run dev
+
+# Run tests, linter, and production build
+npm test
+npm run lint
+npm run build
 ```
 
 Open `http://127.0.0.1:5173/`.

@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react';
 import { Check, Compass, TrendingUp } from 'lucide-react';
 import { MetricInfoTip } from '../components/ui/MetricInfoTip';
-import { useCareer } from '../context/CareerContext';
+import { useCareer } from '../context/careerStore';
 import { computeReadinessScore, computeSkillGaps, computeTrackSkillFit } from '../lib/careerMetrics';
 
 export function CareerExplorerPage() {
@@ -58,8 +58,17 @@ export function CareerExplorerPage() {
           return (
             <div
               key={track.id}
+              role="button"
+              tabIndex={0}
+              aria-pressed={isInspected}
               onClick={() => setInspectedId(track.id)}
-              className={`cursor-pointer rounded-2xl border p-5 transition-colors ${
+              onKeyDown={(e) => {
+                if (e.key === 'Enter' || e.key === ' ') {
+                  e.preventDefault();
+                  setInspectedId(track.id);
+                }
+              }}
+              className={`cursor-pointer rounded-2xl border p-5 transition-colors focus:outline-none focus:ring-2 focus:ring-[var(--accent-orange)] ${
                 isInspected
                   ? 'border-[var(--accent-orange)] bg-[var(--bg-surface)]'
                   : 'border-[var(--border-subtle)] bg-[var(--bg-surface)] hover:border-[var(--border-strong)]'

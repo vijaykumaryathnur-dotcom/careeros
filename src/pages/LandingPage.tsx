@@ -1,6 +1,6 @@
 import { useNavigate } from 'react-router-dom';
 import { ArrowRight, Compass, Layers, Moon, ShieldCheck, Sparkles, Sun } from 'lucide-react';
-import { useCareer } from '../context/CareerContext';
+import { useCareer } from '../context/careerStore';
 
 export function LandingPage() {
   const navigate = useNavigate();

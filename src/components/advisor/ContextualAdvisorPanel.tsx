@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { ArrowRight, Send, Sparkles } from 'lucide-react';
-import { useCareer } from '../../context/CareerContext';
+import { useCareer } from '../../context/careerStore';
 
 const QUICK_PROMPTS = [
   'Explain my top skill gap',
