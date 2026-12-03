@@ -1,11 +1,10 @@
 import React, { useEffect, useMemo, useReducer, useState } from 'react';
-import type { Session } from '@supabase/supabase-js';
-import { onAuthStateChanged, type User as FirebaseUser } from 'firebase/auth';
 import {
   CAREER_TRACKS,
   DEMO_30DAY_MATRIX,
   DEMO_OPPORTUNITIES,
 } from '../data/demoData';
+import { useAuthSync } from '../hooks/useAuthSync';
 import {
   buildInitialBriefingContent,
   computeOpportunityMatch,
@@ -13,7 +12,7 @@ import {
   computeTrackSkillFit,
   rankTracksBySkillFit,
 } from '../lib/careerMetrics';
-import { firebaseAuth, isFirebaseConfigured } from '../lib/firebase';
+import { isFirebaseConfigured } from '../lib/firebase';
 import { isSupabaseConfigured, supabase } from '../lib/supabase';
 import {
   askCareerAdvisor,
@@ -43,14 +42,13 @@ import {
 } from './persistence';
 
 /**
- * Central state provider coordinating theme, Firebase/Supabase auth,
+ * Central state provider coordinating theme, auth sessions,
  * reactive skill/roadmap telemetry, and the modular AI advisor.
  */
 export function CareerProvider({ children }: { children: React.ReactNode }) {
   const [theme, setThemeState] = useState<ThemeMode>(loadThemePreference);
   const [state, dispatch] = useReducer(careerReducer, undefined, loadPersistedState);
-  const [session, setSession] = useState<Session | null>(null);
-  const [firebaseUser, setFirebaseUser] = useState<FirebaseUser | null>(null);
+  const { session, setSession, firebaseUser, setFirebaseUser } = useAuthSync(dispatch);
   const [searchQuery, setSearchQuery] = useState('');
   const [isAdvisorThinking, setIsAdvisorThinking] = useState(false);
   const [advisorEngine, setAdvisorEngine] = useState<AdvisorEngineType>('local-heuristic');
@@ -92,55 +90,6 @@ export function CareerProvider({ children }: { children: React.ReactNode }) {
   useEffect(() => {
     savePersistedState(state);
   }, [state]);
-
-  useEffect(() => {
-    if (!firebaseAuth) return;
-    return onAuthStateChanged(firebaseAuth, (user) => {
-      setFirebaseUser(user);
-      if (user) {
-        dispatch({
-          type: 'SYNC_AUTH_PROFILE',
-          id: user.uid,
-          fullName: user.displayName || undefined,
-          email: user.email || undefined,
-        });
-      }
-    });
-  }, []);
-
-  useEffect(() => {
-    if (!supabase) return;
-    supabase.auth.getSession().then(({ data }) => setSession(data.session ?? null));
-    const { data: listener } = supabase.auth.onAuthStateChange((_event, nextSession) => {
-      setSession(nextSession);
-    });
-    return () => listener.subscription.unsubscribe();
-  }, []);
-
-  useEffect(() => {
-    if (!supabase || !session?.user) return;
-    supabase
-      .from('profiles')
-      .select('*')
-      .eq('id', session.user.id)
-      .maybeSingle()
-      .then(({ data }) => {
-        if (!data) return;
-        dispatch({
-          type: 'SYNC_REMOTE_PROFILE',
-          patch: {
-            id: data.id,
-            fullName: data.full_name || undefined,
-            email: data.email || session.user.email || undefined,
-            stage: data.current_stage || undefined,
-            targetRoleId: data.target_role_id || undefined,
-            weeklyHoursTarget: data.weekly_hours_target ?? undefined,
-            careerStatement: data.career_statement || undefined,
-            onboardingCompleted: Boolean(data.onboarding_completed),
-          },
-        });
-      });
-  }, [session]);
 
   const dataSource: DataSourceMode = isSupabaseConfigured && session ? 'supabase' : 'demo';
 
